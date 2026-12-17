@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../schema.json
+messenger:
+    failure_transport: failed
+
+    buses:
+        messenger.bus.default:
+            # An event may have no listeners, that is not an error.
+            default_middleware: { enabled: true, allow_no_handlers: true }
+
+    transports:
+        # The queue lives in the same database as the data, so an event commits together with the change (outbox).
+        async:
+            dsn: 'doctrine://default?auto_setup=0'
+            retry_strategy:
+                max_retries: 5
+                delay: 2000
+                multiplier: 3
+        failed: 'doctrine://default?queue_name=failed&auto_setup=0'
+
+    routing:
+        App\Shared\Domain\IntegrationEvent: async

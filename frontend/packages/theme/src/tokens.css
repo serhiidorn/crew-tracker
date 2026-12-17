@@ -1,0 +1,46 @@
+/* One visual language for both apps: graphite, quiet neutrals, hi-vis lime kept for what is live. */
+:root {
+    --bg: #f5f6f7;
+    --surface: #ffffff;
+    --sunken: #eef0f2;
+    --ink: #14171a;
+    --muted: #59616c;
+    --faint: #7b838e;
+    --line: #e3e6ea;
+    --line-strong: #c9ced5;
+    --hivis: #c8ee1e;
+    --hivis-ink: #14171a;
+    --ok: #12703c;
+    --ok-soft: #e1f3e7;
+    --warn: #8a5300;
+    --warn-soft: #fcefd2;
+    --bad: #b3261e;
+    --bad-soft: #fce6e3;
+    --chart: #4f7a12;
+    --shadow-low: 0 1px 2px rgb(20 23 26 / 0.06);
+    --shadow-high: 0 12px 32px -8px rgb(20 23 26 / 0.22), 0 2px 6px rgb(20 23 26 / 0.06);
+    --font-display: 'Unbounded Variable', system-ui, sans-serif;
+    --font-text: 'Golos Text Variable', system-ui, sans-serif;
+    color-scheme: light;
+}
+
+[data-theme='dark'] {
+    --bg: #0e1012;
+    --surface: #16191c;
+    --sunken: #1f2327;
+    --ink: #eef0f2;
+    --muted: #a0a8b2;
+    --faint: #7f8893;
+    --line: #272c31;
+    --line-strong: #3b4249;
+    --ok: #68d391;
+    --ok-soft: #14301f;
+    --warn: #f0b651;
+    --warn-soft: #37290d;
+    --bad: #ff8d80;
+    --bad-soft: #3e1a17;
+    --chart: #7f9e22;
+    --shadow-low: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-high: 0 16px 40px -8px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.05);
+    color-scheme: dark;
+}

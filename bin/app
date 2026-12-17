@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Project control script. Run bin/app for the command list. PHP, Composer and Node run only in containers.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export HOST_UID=${HOST_UID:-$(id -u)} HOST_GID=${HOST_GID:-$(id -g)}
+
+php() { docker compose exec -T -u app php "$@"; }
+node() { docker compose run --rm -T node "$@"; }
+secret() { od -An -N"$1" -tx1 /dev/urandom | tr -d ' \n'; }
+fill() { if grep -q "^$1=$" .env; then sed -i "s|^$1=$|$1=$2|" .env; fi; }
+migrate() {
+  php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+  php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration --env=test
+}
+
+stop_tunnels() { docker compose --profile tunnel --profile ngrok rm -sf tunnel ngrok >/dev/null 2>&1 || true; }
+
+wait_url() { # service, address pattern
+  url=""
+  for _ in $(seq 30); do
+    url=$(docker compose --profile "$1" logs --no-log-prefix "$1" 2>/dev/null | grep -oE "$2" | head -1 || true)
+    [ -n "$url" ] && return 0; sleep 1
+  done
+  return 1
+}
+
+# A Cloudflare address sometimes never reaches DNS, so ask Cloudflare itself:
+# a regular resolver would cache the "no such host" answer.
+cloudflare_url() {
+  for try in 1 2; do
+    echo "Cloudflare, attempt $try..."
+    stop_tunnels
+    docker compose --profile tunnel up -d tunnel >/dev/null 2>&1
+    wait_url tunnel 'https://[a-z0-9]+-[a-z0-9-]+\.trycloudflare\.com' || continue
+    for _ in $(seq 10); do
+      [ -n "$(dig +short +time=2 +tries=1 @kevin.ns.cloudflare.com "${url#https://}" 2>/dev/null)" ] && return 0; sleep 2
+    done
+  done
+  stop_tunnels
+  return 1
+}
+
+ngrok_url() {
+  echo "ngrok..."
+  stop_tunnels
+  docker compose --profile ngrok up -d ngrok >/dev/null 2>&1
+  wait_url ngrok 'https://[a-z0-9.-]+\.ngrok[a-z0-9.-]*'
+}
+
+case "${1:-}" in
+  setup)   # first run on a new computer; keeps existing secrets and data
+    [ -f .env ] || { cp .env.example .env; chmod 600 .env; }
+    fill APP_SECRET "$(secret 16)"; fill POSTGRES_PASSWORD "$(secret 16)"; fill MERCURE_JWT_SECRET "$(secret 32)"
+    fill TELEGRAM_WEBHOOK_SECRET "$(secret 24)"; fill ADMIN_PASSWORD "$(secret 6)"
+    docker compose build
+    docker compose run --rm --no-deps -u app -e COMPOSER_HOME=/tmp/composer php composer install --no-interaction
+    node npm ci && node npm run build
+    docker compose up -d --wait db php
+    migrate
+    php bin/console demo:seed
+    docker compose up -d
+    echo "Done: http://localhost:8099/admin/, login owner, password in .env (ADMIN_PASSWORD)" ;;
+  up)       docker compose up -d; echo "http://localhost:8099" ;;
+  down)
+    [ -z "$(docker compose --profile tunnel --profile ngrok ps -q tunnel ngrok)" ] || "$0" tunnel-off
+    docker compose down ;;
+  tunnel)   # Cloudflare, then ngrok if no working address was issued; "tunnel ngrok" goes straight to ngrok
+    if [ "${2:-}" = ngrok ] || ! cloudflare_url; then ngrok_url || { stop_tunnels; echo "The tunnel did not start"; exit 1; }; fi
+    php bin/console telegram:connect "$url"
+    echo "When finished: bin/app tunnel-off" ;;
+  tunnel-off) php bin/console telegram:connect || true; stop_tunnels; echo "The tunnel is off." ;;
+  migrate)  migrate ;;
+  fresh)    php bin/console demo:seed ;;
+  link)     php bin/console demo:link "${@:2}" ;;
+  console)  php bin/console "${@:2}" ;;
+  composer) docker compose exec -T -u app -e COMPOSER_HOME=/tmp/composer php composer "${@:2}" ;;
+  npm)      node npm "${@:2}" ;;
+  build)    node npm run build ;;
+  unit)     php vendor/bin/phpunit -c phpunit.unit.xml "${@:2}" ;;
+  feature)  php vendor/bin/phpunit "${@:2}" ;;
+  fix)      php vendor/bin/php-cs-fixer fix ;;
+  check)    # everything that must pass before a commit
+    php vendor/bin/php-cs-fixer check
+    php vendor/bin/deptrac analyse --config-file=deptrac.config.php --fail-on-uncovered --report-uncovered --no-progress
+    no_layer=$(php vendor/bin/deptrac debug:unassigned --config-file=deptrac.config.php | grep '^App' || true)
+    [ -z "$no_layer" ] || { echo "Classes outside the layers:"; echo "$no_layer"; exit 1; }
+    php bin/console cache:warmup --quiet
+    php vendor/bin/phpstan analyse --no-progress
+    "$0" unit
+    "$0" feature
+    node npm run check ;;
+  *) echo "bin/app setup | up | down | tunnel [ngrok] | tunnel-off | migrate | fresh | link [name] | check | fix | unit | feature | console ... | composer ... | build | npm ..." ;;
+esac

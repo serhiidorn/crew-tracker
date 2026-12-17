@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+@import '@crew/theme/tokens.css';
+
+@theme inline {
+    --color-bg: var(--bg);
+    --color-surface: var(--surface);
+    --color-ink: var(--ink);
+    --color-muted: var(--muted);
+    --color-sunken: var(--sunken);
+    --color-faint: var(--faint);
+    --color-line: var(--line);
+    --color-line-strong: var(--line-strong);
+    --color-hivis: var(--hivis);
+    --color-hivis-ink: var(--hivis-ink);
+    --color-ok: var(--ok);
+    --color-ok-soft: var(--ok-soft);
+    --color-warn: var(--warn);
+    --color-warn-soft: var(--warn-soft);
+    --color-bad: var(--bad);
+    --color-bad-soft: var(--bad-soft);
+    --font-display: var(--font-display);
+    --font-sans: var(--font-text);
+}
+
+@layer base {
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+        margin: 0;
+        min-height: 100dvh;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-text);
+        -webkit-font-smoothing: antialiased;
+        -webkit-tap-highlight-color: transparent;
+        overscroll-behavior-y: none;
+    }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; }
+    :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+}
+
+/* The card of a running shift: graphite in both themes, the brightest thing on the screen. */
+@utility live-card {
+    background: radial-gradient(120% 90% at 100% 0%, #2b3036 0%, #14171a 62%);
+    color: #fff;
+    box-shadow: 0 18px 40px -18px rgb(20 23 26 / 0.55), inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

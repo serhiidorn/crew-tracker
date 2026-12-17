@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../schema.json
+rate_limiter:
+    # Guessing invitation codes: ten tries per Telegram account in ten minutes.
+    invitation:
+        policy: sliding_window
+        limit: 10
+        interval: '10 minutes'

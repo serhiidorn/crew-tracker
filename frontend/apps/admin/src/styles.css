@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@crew/theme/tokens.css';
+
+@theme inline {
+    --color-bg: var(--bg);
+    --color-surface: var(--surface);
+    --color-sunken: var(--sunken);
+    --color-ink: var(--ink);
+    --color-muted: var(--muted);
+    --color-faint: var(--faint);
+    --color-line: var(--line);
+    --color-line-strong: var(--line-strong);
+    --color-hivis: var(--hivis);
+    --color-hivis-ink: var(--hivis-ink);
+    --color-ok: var(--ok);
+    --color-ok-soft: var(--ok-soft);
+    --color-warn: var(--warn);
+    --color-warn-soft: var(--warn-soft);
+    --color-bad: var(--bad);
+    --color-bad-soft: var(--bad-soft);
+    --color-chart: var(--chart);
+    --shadow-low: var(--shadow-low);
+    --shadow-high: var(--shadow-high);
+    --font-display: var(--font-display);
+    --font-sans: var(--font-text);
+}
+
+@layer base {
+    html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+    body {
+        margin: 0;
+        min-height: 100dvh;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-text);
+        font-size: 14px;
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
+    }
+    button, select { cursor: pointer; }
+    button:disabled { cursor: default; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    ::selection { background: var(--hivis); color: var(--hivis-ink); }
+    h1, h2, h3 { letter-spacing: -0.012em; }
+}
+
+/* Popups share one entrance, short enough not to slow anyone down. */
+@utility popup {
+    @apply z-50 rounded-xl border border-line bg-surface shadow-high outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=open]:animate-in data-[state=open]:fade-in data-[state=open]:zoom-in-[0.98];
+}
+
+.maplibregl-map { font-family: var(--font-text) !important; }
+.maplibregl-ctrl-attrib { font-size: 11px; color: #3b4249; }
+.maplibregl-ctrl-group { border-radius: 10px !important; overflow: hidden; }
+.maplibregl-popup-content { border-radius: 12px !important; padding: 12px 14px !important; box-shadow: var(--shadow-high) !important; }
+
+/* From afar only sites are shown, up close the people on them. Those outside a site are always visible. */
+.map-far .person-marker:not([data-alert]) { visibility: hidden; }
+.map-near .site-marker { visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

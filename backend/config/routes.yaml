@@ -1,0 +1,7 @@
+controllers:
+    resource: routing.controllers
+
+# The firewall answers these two itself, the routes only have to exist.
+admin_login:
+    path: /api/admin/login
+    methods: [POST]
